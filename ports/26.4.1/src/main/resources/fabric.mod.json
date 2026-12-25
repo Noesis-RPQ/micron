@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "micron",
   "name": "Micron",
-  "version": "0.9.0+26.4.1",
+  "version": "0.9.1+26.4.1",
   "description": "Lossless memory and frame-time optimization mod for Fabric clients and dedicated servers.",
   "authors": [
     "Noesis"

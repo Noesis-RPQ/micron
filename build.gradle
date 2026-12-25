@@ -5,7 +5,7 @@ plugins {
 allprojects {
     if (project != rootProject) apply plugin: 'net.fabricmc.fabric-loom-remap'
     group = 'dev.micron'
-    version = project == rootProject ? '0.9.0+1.21.11' : '0.1.0+1.21.11'
+    version = project == rootProject ? '0.9.1+1.21.11' : '0.1.0+1.21.11'
     dependencies {
         minecraft 'com.mojang:minecraft:1.21.11'
         mappings loom.officialMojangMappings()

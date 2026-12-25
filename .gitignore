@@ -1,6 +1,7 @@
 .gradle/
 **/build/
 lab/
+logs/
 release/
 docs/
 harness/
