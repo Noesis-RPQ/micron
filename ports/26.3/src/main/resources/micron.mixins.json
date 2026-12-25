@@ -1,0 +1,36 @@
+{
+  "required": true,
+  "package": "dev.micron.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "TypeFactoryMixin",
+    "TypeRewriteMixin",
+    "DataFixersMixin",
+    "UpgradeMixin",
+    "FoldCacheMixin",
+    "StructureLoadMixin",
+    "StructurePaletteMixin",
+    "PalettedContainerMixin",
+    "PacketMixin",
+    "ChunkViewMixin",
+    "ChunkLightMixin",
+    "StateHolderMixin",
+    "StateDefinitionMixin",
+    "SupportCacheMixin",
+    "VoxelShapeMixin"
+  ],
+  "client": [
+    "NativeCapacityMixin",
+    "BidiMixin",
+    "UnihexMixin",
+    "ClientLightMixin",
+    "FaceStateMixin",
+    "FaceVisibilityMixin",
+    "FaceBakeryMixin",
+    "QuadCacheMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  },
+  "plugin": "dev.micron.MixinSelection"
+}

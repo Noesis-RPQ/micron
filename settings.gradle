@@ -1,0 +1,9 @@
+pluginManagement {
+    repositories {
+        maven { url = "https://maven.fabricmc.net/" }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+rootProject.name = 'micron'
+['probe', 'flight', 'matrix', 'quiet'].findAll { file(it).isDirectory() }.each { include it }

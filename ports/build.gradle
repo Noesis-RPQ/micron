@@ -1,0 +1,90 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.20.2' apply false
+}
+
+subprojects {
+    apply plugin: 'net.fabricmc.fabric-loom'
+
+    group = 'dev.micron'
+    def mcVersion = project.projectDir.name
+    version = "0.9.0+${mcVersion}"
+
+    base {
+        archivesName = 'micron'
+    }
+
+    dependencies {
+        minecraft "com.mojang:minecraft:${mcVersion}"
+        implementation 'net.fabricmc:fabric-loader:0.20.1'
+    }
+
+    java {
+        sourceCompatibility = JavaVersion.VERSION_25
+        targetCompatibility = JavaVersion.VERSION_25
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.release = 25
+        options.encoding = 'UTF-8'
+    }
+
+    loom {
+        accessWidenerPath = file('src/main/resources/micron.accesswidener')
+    }
+
+    sourceSets {
+        main {
+            java {
+                srcDirs = [file('src/main/java'), file('../common/src/main/java'), file('../../src/main/java')]
+                exclude { details ->
+                    if (details.isDirectory()) return false
+                    def rel = details.relativePath.pathString
+                    def f = details.file.toPath()
+                    if (f.startsWith(file('../common/src/main/java').toPath())) {
+                        return file("src/main/java/${rel}").exists()
+                    }
+                    if (f.startsWith(file('../../src/main/java').toPath())) {
+                        if (file("src/main/java/${rel}").exists() || file("../common/src/main/java/${rel}").exists()) return true
+                        return rel in [
+                            'dev/micron/render/ChunkBatch.java',
+                            'dev/micron/render/ReusablePass.java',
+                            'dev/micron/render/ScratchMap.java',
+                            'dev/micron/render/ScratchSet.java',
+                            'dev/micron/mixin/ChunkBatchMixin.java',
+                            'dev/micron/mixin/GlRenderPassMixin.java',
+                            'dev/micron/mixin/GlCommandEncoderMixin.java'
+                        ]
+                    }
+                    return false
+                }
+            }
+            resources.srcDirs = [file('src/main/resources')]
+        }
+        oracle {
+            java.srcDirs = [file('../../src/oracle/java')]
+            // These helpers are exercised by the shared collection tests only.
+            // The 26.x renderer does not use them and they stay out of the mod jar.
+            java.srcDir file('../../src/main/java/dev/micron/render')
+            java.exclude { file ->
+                !file.isDirectory() && file.file.toPath().startsWith(project.file('../../src/main/java').toPath()) &&
+                    !(file.name in ['ScratchMap.java', 'ScratchSet.java'])
+            }
+            compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+            runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+        }
+    }
+
+    def oracleTask = { String taskName, String mainCls ->
+        tasks.register(taskName, JavaExec) {
+            dependsOn oracleClasses
+            classpath = sourceSets.oracle.runtimeClasspath
+            mainClass = mainCls
+        }
+    }
+
+    check.dependsOn oracleTask('verifySynthetic', 'dev.micron.StorageOracle')
+    check.dependsOn oracleTask('verifySharing', 'dev.micron.SharingOracle')
+    check.dependsOn oracleTask('verifyStructures', 'dev.micron.StructureOracle')
+    check.dependsOn oracleTask('verifyFoldCache', 'dev.micron.FoldCacheOracle')
+    check.dependsOn oracleTask('verifyZeroDiff', 'dev.micron.ZeroDiffOracle')
+}

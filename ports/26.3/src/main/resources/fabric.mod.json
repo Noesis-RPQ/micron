@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "micron",
+  "name": "Micron",
+  "version": "0.9.0+26.3",
+  "description": "Lossless memory and frame-time optimization mod for Fabric clients and dedicated servers.",
+  "authors": [
+    "Noesis"
+  ],
+  "license": "PolyForm-Shield-1.0.0",
+  "icon": "assets/micron/icon.png",
+  "environment": "*",
+  "accessWidener": "micron.accesswidener",
+  "mixins": [
+    "micron.mixins.json"
+  ],
+  "depends": {
+    "minecraft": "26.3",
+    "java": ">=25",
+    "fabricloader": ">=0.20.1"
+  }
+}

@@ -1,0 +1,75 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version '1.20.2'
+}
+
+allprojects {
+    if (project != rootProject) apply plugin: 'net.fabricmc.fabric-loom-remap'
+    group = 'dev.micron'
+    version = project == rootProject ? '0.9.0+1.21.11' : '0.1.0+1.21.11'
+    dependencies {
+        minecraft 'com.mojang:minecraft:1.21.11'
+        mappings loom.officialMojangMappings()
+        modImplementation 'net.fabricmc:fabric-loader:0.20.1'
+    }
+    java {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
+    tasks.withType(JavaCompile).configureEach {
+        options.release = 21
+        options.encoding = 'UTF-8'
+    }
+}
+
+loom {
+    accessWidenerPath = file('src/main/resources/micron.accesswidener')
+}
+
+sourceSets {
+    oracle {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
+def oracleTask = { String name ->
+    tasks.register(name, JavaExec) {
+        dependsOn oracleClasses
+        classpath = sourceSets.oracle.runtimeClasspath
+        mainClass = 'dev.micron.StorageOracle'
+    }
+}
+
+check.dependsOn oracleTask('verifySynthetic')
+def structureTest = oracleTask('verifyStructures')
+check.dependsOn structureTest
+structureTest.configure {
+    mainClass = 'dev.micron.StructureOracle'
+}
+oracleTask('verifyStorage').configure {
+    args file('lab/inputs/sections.bin'), file('build/codec.json')
+}
+
+def sharingTest = oracleTask('verifySharing')
+check.dependsOn sharingTest
+def foldTest = oracleTask('verifyFoldCache')
+check.dependsOn foldTest
+foldTest.configure {
+    mainClass = 'dev.micron.FoldCacheOracle'
+}
+sharingTest.configure {
+    mainClass = 'dev.micron.SharingOracle'
+}
+def zeroDiffTest = oracleTask('verifyZeroDiff')
+check.dependsOn zeroDiffTest
+zeroDiffTest.configure {
+    mainClass = 'dev.micron.ZeroDiffOracle'
+}
+oracleTask('verifyLightCorpus').configure {
+    mainClass = 'dev.micron.SharingOracle'
+    args file('lab/runs/owners03/ours/lights.bin'), file('build/light.json')
+}
+oracleTask('replayBulk').configure {
+    mainClass = 'dev.micron.BulkReplay'
+    args file('lab/inputs/sections.bin'), file('build/replay.json')
+}

@@ -1,0 +1,11 @@
+pluginManagement {
+    repositories {
+        maven { url = "https://maven.fabricmc.net/" }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+rootProject.name = 'micron-ports'
+include 'mc26_3', 'mc26_4_1'
+project(':mc26_3').projectDir = file('26.3')
+project(':mc26_4_1').projectDir = file('26.4.1')
