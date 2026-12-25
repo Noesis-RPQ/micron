@@ -33,25 +33,12 @@ public class TileStorage implements BitStorage {
         return raw;
     }
 
-    // Four byte lanes hold four 4-bit IDs. Collapse their zero high nibbles in parallel.
-    private static int nibbles(int lanes) {
-        int pairs = (lanes | (lanes >>> 4)) & 0x00ff00ff;
-        return (pairs | (pairs >>> 8)) & 0xffff;
-    }
-
     private void fill(byte[] data, long[] out) {
-        int[] rows = Tiles.unpackRows(data);
-        if (bits == 4) {
-            for (int j = 0, i = 0; j < out.length; j++, i += 4) {
-                out[j] = nibbles(rows[i]) | ((long)nibbles(rows[i + 1]) << 16)
-                    | ((long)nibbles(rows[i + 2]) << 32) | ((long)nibbles(rows[i + 3]) << 48);
-            }
-            return;
-        }
         int per = 64 / bits, used = 0, j = 0;
         long valid = -1L >>> (64 - per * bits);
         long word = 0;
-        for (int lanes : rows) {
+        for (int i = 0; i < Tiles.SIZE; i += 4) {
+            int lanes = Tiles.row(data, i);
             int pairs = (lanes & 0x00ff00ff) | (((lanes >>> 8) & 0x00ff00ff) << bits);
             long group = (pairs & 65535) | ((long)(pairs >>> 16) << (bits * 2));
             word |= group << (used * bits);
@@ -106,14 +93,12 @@ public class TileStorage implements BitStorage {
     @Override public void unpack(int[] out) {
         Object current = state;
         if (current instanceof SimpleBitStorage raw) raw.unpack(out);
-        else {
-            int i = 0;
-            for (int lanes : Tiles.unpackRows((byte[])current)) {
-                out[i++] = lanes & 255;
-                out[i++] = (lanes >>> 8) & 255;
-                out[i++] = (lanes >>> 16) & 255;
-                out[i++] = lanes >>> 24;
-            }
+        else for (int i = 0; i < Tiles.SIZE; i += 4) {
+            int lanes = Tiles.row((byte[])current, i);
+            out[i] = lanes & 255;
+            out[i + 1] = (lanes >>> 8) & 255;
+            out[i + 2] = (lanes >>> 16) & 255;
+            out[i + 3] = lanes >>> 24;
         }
     }
 

@@ -14,16 +14,7 @@ final class SharedBytes {
 
     // Nobody may write to a published array. Borrowed input is copied on a miss.
     byte[] intern(byte[] input, boolean borrowed) {
-        return intern(input, input.length, Arrays.hashCode(input), borrowed);
-    }
-
-    // The encoder computes its hash while scanning runs. Never publish its reusable buffer.
-    byte[] internPrefix(byte[] buffer, int length, int hash) {
-        return intern(buffer, length, hash, true);
-    }
-
-    private byte[] intern(byte[] input, int length, int hash, boolean borrowed) {
-        int h = hash * 0x9e3779b9;
+        int h = Arrays.hashCode(input) * 0x9e3779b9;
         int mask = entries.length() - 1;
         int home = (h ^ (h >>> 16)) & mask;
         int free = -1;
@@ -36,14 +27,13 @@ final class SharedBytes {
                 break;
             }
             byte[] value = ref.get();
-            if (value != null && value.length == length
-                    && Arrays.equals(value, 0, length, input, 0, length)) return value;
+            if (Arrays.equals(value, input)) return value;
             if (value == null && free < 0) {
                 free = slot;
                 previous = ref;
             }
         }
-        byte[] owned = borrowed ? Arrays.copyOf(input, length) : input;
+        byte[] owned = borrowed ? input.clone() : input;
         // A collision or concurrent insertion can only cost a sharing opportunity.
         if (free >= 0) entries.compareAndSet(free, previous, new WeakReference<>(owned));
         return owned;
