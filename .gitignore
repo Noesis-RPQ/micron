@@ -10,6 +10,7 @@ flight/
 matrix/
 quiet/
 ports/neoforge/.cache/
+ports/1.20.1/.cache/
 __pycache__/
 *.hprof
 *.class

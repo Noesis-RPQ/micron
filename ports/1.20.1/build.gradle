@@ -1,0 +1,84 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version '1.20.2'
+}
+
+group = 'dev.micron'
+version = '0.9.1+1.20.1'
+
+dependencies {
+    minecraft 'com.mojang:minecraft:1.20.1'
+    mappings loom.officialMojangMappings()
+    modImplementation 'net.fabricmc:fabric-loader:0.20.1'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = 'UTF-8'
+}
+
+loom {
+    accessWidenerPath = file('src/main/resources/micron.accesswidener')
+}
+
+sourceSets {
+    main {
+        java {
+            srcDirs = [file('src/main/java'), file('../1.21.1/src/main/java'), file('../../src/main/java')]
+            exclude { details ->
+                if (details.isDirectory()) return false
+                def rel = details.relativePath.pathString
+                def f = details.file.toPath()
+                if (f.startsWith(file('../1.21.1/src/main/java').toPath())) {
+                    return file("src/main/java/${rel}").exists()
+                }
+                if (f.startsWith(file('../../src/main/java').toPath())) {
+                    if (file("src/main/java/${rel}").exists() || file("../1.21.1/src/main/java/${rel}").exists()) return true
+                    return rel in [
+                        'dev/micron/render/ChunkBatch.java',
+                        'dev/micron/render/ReusablePass.java',
+                        'dev/micron/render/ScratchMap.java',
+                        'dev/micron/render/ScratchSet.java',
+                        'dev/micron/geometry/QuadCache.java',
+                        'dev/micron/mixin/ChunkBatchMixin.java',
+                        'dev/micron/mixin/ChunkViewMixin.java',
+                        'dev/micron/mixin/GlRenderPassMixin.java',
+                        'dev/micron/mixin/GlCommandEncoderMixin.java',
+                        'dev/micron/mixin/QuadCacheMixin.java',
+                    ] || rel.startsWith('dev/micron/budget/')
+                }
+                return false
+            }
+        }
+    }
+    oracle {
+        java {
+            srcDirs = [file('src/oracle/java'), file('../../src/oracle/java')]
+            exclude { details ->
+                if (details.isDirectory()) return false
+                def rel = details.relativePath.pathString
+                rel in ['dev/micron/ZeroDiffOracle.java', 'dev/micron/BulkReplay.java', 'dev/micron/StructureOracle.java'] || rel.startsWith('dev/micron/budget/')
+            }
+        }
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
+def oracleTask = { String taskName, String mainCls ->
+    tasks.register(taskName, JavaExec) {
+        dependsOn oracleClasses
+        classpath = sourceSets.oracle.runtimeClasspath
+        mainClass = mainCls
+    }
+}
+
+check.dependsOn oracleTask('verifySynthetic', 'dev.micron.StorageOracle')
+check.dependsOn oracleTask('verifySharing', 'dev.micron.SharingOracle')
+check.dependsOn oracleTask('verifyStructures', 'dev.micron.StructureOracle1201')
+check.dependsOn oracleTask('verifyFoldCache', 'dev.micron.FoldCacheOracle')
+check.dependsOn oracleTask('verifyZeroDiff1201', 'dev.micron.ZeroDiff1201')
